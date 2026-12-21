@@ -1,0 +1,21 @@
+---
+description: TypeScript conventions for domain and adapters
+globs: **/*.{ts,tsx}
+alwaysApply: false
+---
+
+# TypeScript
+
+- Sin `any`. Tipos de dominio sin `ObjectId` ni documentos Mongo.
+- Un caso de uso por archivo. Ports en `domain/ports`.
+- Errores con nombre. No tragar excepciones salvo que el adapter traduzca el fallo a un resultado de dominio.
+
+```ts
+// BAD
+} catch (e) {}
+
+// GOOD
+} catch {
+  return false;
+}
+```

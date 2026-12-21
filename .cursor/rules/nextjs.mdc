@@ -1,0 +1,19 @@
+---
+description: Next.js app layer as driving adapter
+globs: src/app/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# Next.js como adaptador
+
+- `page.tsx` y `route.ts` no contienen reglas de negocio.
+- Lee `node_modules/next/dist/docs/` antes de usar APIs de Next.
+- Con Cache Components, el dato fresco va en `Suspense` y se obtiene en request (`connection()` si hace falta).
+
+```tsx
+// BAD
+const db = await getMongoDb();
+
+// GOOD
+const status = await makeCheckHealth().execute();
+```

@@ -1,0 +1,20 @@
+---
+description: Hexagonal dependency rule and folder placement
+alwaysApply: true
+---
+
+# Arquitectura hexagonal
+
+- `src/app` llama casos de uso solo vía `src/composition`.
+- `domain` no importa Next, React, Mongo ni `infrastructure`.
+- `application` depende de ports, no de adapters.
+- `infrastructure` implementa ports y mapea documentos a dominio.
+- Un módulo nuevo: `src/modules/<nombre>/{domain,application,infrastructure}` + factory en `src/composition`.
+
+```ts
+// BAD: la página abre Mongo
+import { getMongoDb } from "@/shared/infrastructure/mongo/client";
+
+// GOOD: la página pide el caso de uso ya cableado
+import { makeCheckHealth } from "@/composition/health";
+```

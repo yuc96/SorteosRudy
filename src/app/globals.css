@@ -1,0 +1,135 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #d9e2e6;
+  --ink: #10202a;
+  --muted: #3d5360;
+  --line: #b7c5cc;
+  --ok: #1b6b45;
+  --degraded: #b4332a;
+  --focus: #0f4c81;
+}
+
+@theme inline {
+  --color-background: var(--paper);
+  --color-foreground: var(--ink);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-geist-sans), sans-serif;
+}
+
+::selection {
+  background: #0f4c81;
+  color: #f4f8fa;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.health-page {
+  width: 100%;
+  padding: 2.5rem 1.5rem 3rem;
+}
+
+.health-page h1 {
+  margin: 0 0 1.75rem;
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+.health-pending,
+.health-error {
+  margin: 0;
+  max-width: 42rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.health-panel {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 42rem;
+}
+
+.health-state {
+  margin: 0;
+  font-size: 2.25rem;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+.health-state.is-ok {
+  color: var(--ok);
+}
+
+.health-state.is-degraded {
+  color: var(--degraded);
+}
+
+.health-facts {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.health-facts div {
+  display: grid;
+  grid-template-columns: 8rem 1fr;
+  gap: 0.75rem;
+}
+
+.health-facts dt {
+  color: var(--muted);
+}
+
+.health-facts dd {
+  margin: 0;
+}
+
+.health-api {
+  margin: 0;
+}
+
+.health-api a {
+  color: var(--ink);
+  text-underline-offset: 0.18em;
+}
+
+@media (max-width: 640px) {
+  .health-page {
+    padding: 1.5rem 1rem 2.5rem;
+  }
+
+  .health-facts div {
+    grid-template-columns: 1fr;
+    gap: 0.2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto;
+  }
+}
