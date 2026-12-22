@@ -1,0 +1,251 @@
+"use client";
+
+import { useActionState, useMemo, useState } from "react";
+import { formatMoney } from "@/shared/domain/money";
+import { registerCheckout, type CheckoutState } from "./actions";
+
+type CheckoutFormProps = {
+  token: string;
+  firstName: string;
+  lastName: string;
+  cedula: string;
+  priceCents: number;
+  remaining: number;
+  raffleName: string;
+  submitLabel: string;
+  error?: string;
+};
+
+function fieldError(error: string | undefined, field: "name" | "cedula" | "form") {
+  if (!error) {
+    return null;
+  }
+  const text = error.toLowerCase();
+  if (field === "cedula") {
+    return text.includes("cédula") || text.includes("cedula") ? error : null;
+  }
+  if (field === "name") {
+    return text.includes("nombre") || text.includes("apellido") ? error : null;
+  }
+  return text.includes("cédula") || text.includes("cedula") || text.includes("nombre") || text.includes("apellido")
+    ? null
+    : error;
+}
+
+export function CheckoutForm({
+  token,
+  firstName,
+  lastName,
+  cedula,
+  priceCents,
+  remaining,
+  raffleName,
+  submitLabel,
+  error,
+}: CheckoutFormProps) {
+  const max = Math.max(1, remaining);
+  const initial: CheckoutState = {
+    error,
+    firstName,
+    lastName,
+    cedula,
+    quantity: 1,
+  };
+  const [state, formAction, pending] = useActionState(registerCheckout, initial);
+  const [quantity, setQuantity] = useState(Math.min(max, Math.max(1, state.quantity || 1)));
+  const [quantityDraft, setQuantityDraft] = useState(String(Math.min(max, Math.max(1, state.quantity || 1))));
+  const [firstNameValue, setFirstNameValue] = useState(state.firstName);
+  const [lastNameValue, setLastNameValue] = useState(state.lastName);
+  const [cedulaValue, setCedulaValue] = useState(state.cedula);
+  const [localError, setLocalError] = useState<string | null>(null);
+  const shownError = localError ?? state.error;
+  const cedulaHint = fieldError(shownError ?? undefined, "cedula");
+  const nameHint = fieldError(shownError ?? undefined, "name");
+  const formHint = fieldError(shownError ?? undefined, "form");
+  const parsedDraft = Number(quantityDraft);
+  const shownQuantity =
+    Number.isInteger(parsedDraft) && parsedDraft >= 1 ? Math.min(max, parsedDraft) : quantity;
+  const total = useMemo(() => formatMoney(shownQuantity * priceCents), [shownQuantity, priceCents]);
+  const ticketWord = shownQuantity === 1 ? "boleto" : "boletos";
+
+  function clampQuantity(value: number) {
+    if (!Number.isFinite(value)) {
+      return 1;
+    }
+    return Math.min(max, Math.max(1, Math.trunc(value)));
+  }
+
+  function applyQuantity(value: number) {
+    const next = clampQuantity(value);
+    setQuantity(next);
+    setQuantityDraft(String(next));
+  }
+
+  return (
+    <form
+      action={formAction}
+      className="checkout-form"
+      noValidate
+      onSubmit={(event) => {
+        const namesOk = firstNameValue.trim().length >= 2 && lastNameValue.trim().length >= 2;
+        if (!namesOk) {
+          event.preventDefault();
+          setLocalError("Nombres y apellidos son obligatorios.");
+          return;
+        }
+        if (cedulaValue.length !== 10) {
+          event.preventDefault();
+          setLocalError("La cédula debe tener exactamente 10 dígitos.");
+          return;
+        }
+        const next = clampQuantity(Number(quantityDraft) || 1);
+        applyQuantity(next);
+        const field = event.currentTarget.elements.namedItem("quantity");
+        if (field instanceof HTMLInputElement) {
+          field.value = String(next);
+        }
+        setLocalError(null);
+      }}
+    >
+      <input type="hidden" name="token" value={token} />
+
+      <div className="checkout-names">
+        <label>
+          Nombres
+          <input
+            name="firstName"
+            value={firstNameValue}
+            autoComplete="given-name"
+            required
+            aria-invalid={Boolean(nameHint)}
+            onChange={(event) => {
+              setFirstNameValue(event.target.value);
+              setLocalError(null);
+            }}
+          />
+        </label>
+        <label>
+          Apellidos
+          <input
+            name="lastName"
+            value={lastNameValue}
+            autoComplete="family-name"
+            required
+            aria-invalid={Boolean(nameHint)}
+            onChange={(event) => {
+              setLastNameValue(event.target.value);
+              setLocalError(null);
+            }}
+          />
+        </label>
+      </div>
+      {nameHint ? (
+        <p className="checkout-error" role="alert">
+          {nameHint}
+        </p>
+      ) : null}
+
+      <label>
+        Cédula
+        <input
+          name="cedula"
+          value={cedulaValue}
+          inputMode="numeric"
+          autoComplete="off"
+          maxLength={10}
+          required
+          aria-invalid={Boolean(cedulaHint)}
+          aria-describedby={cedulaHint ? "cedula-error" : "cedula-help"}
+          onChange={(event) => {
+            setCedulaValue(event.target.value.replace(/\D/g, "").slice(0, 10));
+            setLocalError(null);
+          }}
+        />
+      </label>
+      {cedulaHint ? (
+        <p id="cedula-error" className="checkout-error" role="alert">
+          {cedulaHint}
+        </p>
+      ) : (
+        <p id="cedula-help" className="checkout-help">
+          10 dígitos, sin espacios.
+        </p>
+      )}
+
+      <div className="checkout-qty">
+        <div>
+          <p className="checkout-qty-name">{raffleName}</p>
+          <p className="checkout-qty-price">{formatMoney(priceCents)} por boleto</p>
+        </div>
+        <div className="checkout-stepper">
+          <button
+            type="button"
+            className="checkout-step"
+            aria-label="Quitar un boleto"
+            disabled={shownQuantity <= 1 || pending}
+            onClick={() => applyQuantity(shownQuantity - 1)}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12h14" />
+            </svg>
+          </button>
+          <input
+            className="checkout-qty-value"
+            name="quantity"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={max}
+            step={1}
+            value={quantityDraft}
+            aria-label="Cantidad de boletos"
+            disabled={pending}
+            onChange={(event) => {
+              const digits = event.target.value.replace(/\D/g, "");
+              setQuantityDraft(digits);
+              const parsed = Number(digits);
+              if (digits && Number.isInteger(parsed) && parsed >= 1) {
+                setQuantity(Math.min(max, parsed));
+              }
+            }}
+            onBlur={() => applyQuantity(Number(quantityDraft))}
+          />
+          <button
+            type="button"
+            className="checkout-step"
+            aria-label="Agregar un boleto"
+            disabled={shownQuantity >= max || pending}
+            onClick={() => applyQuantity(shownQuantity + 1)}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+        </div>
+      </div>
+      <p className="checkout-stock">
+        Quedan {remaining} {remaining === 1 ? "boleto" : "boletos"}.
+      </p>
+
+      <div className="checkout-total">
+        <span>
+          Total a transferir
+          <small>
+            {shownQuantity} {ticketWord}
+          </small>
+        </span>
+        <strong>{total}</strong>
+      </div>
+
+      {formHint ? (
+        <p className="checkout-error" role="alert">
+          {formHint}
+        </p>
+      ) : null}
+
+      <button type="submit" className="checkout-submit" disabled={pending}>
+        {pending ? "Registrando…" : submitLabel}
+      </button>
+    </form>
+  );
+}

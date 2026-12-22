@@ -1,13 +1,13 @@
-import { Suspense } from "react";
-import { HealthPanel } from "./health-panel";
-
 export default function HomePage() {
   return (
-    <main className="health-page">
-      <h1>Estado del sistema</h1>
-      <Suspense fallback={<p className="health-pending">Comprobando MongoDB…</p>}>
-        <HealthPanel />
-      </Suspense>
+    <main className="public-page">
+      <section className="public-card">
+        <h1>Sorteos Rudy</h1>
+        <p className="muted">Escribe al WhatsApp del sorteo para registrarte y comprar boletos.</p>
+        <p>
+          <a href="/admin/login">Administración</a>
+        </p>
+      </section>
     </main>
   );
 }

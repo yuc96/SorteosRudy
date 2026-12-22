@@ -54,5 +54,7 @@ docker compose up -d
 bun --bun run dev
 bun test
 bun run lint
+bun run seed
+bun run worker
 bun run refs:fetch
 ```

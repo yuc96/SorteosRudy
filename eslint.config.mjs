@@ -60,7 +60,9 @@ const eslintConfig = defineConfig([
                   element: {
                     types: [
                       "application",
+                      "domain",
                       "infrastructure",
+                      "shared-domain",
                       "shared-infrastructure",
                     ],
                   },
