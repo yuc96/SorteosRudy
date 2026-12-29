@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import { getRegistrationContext } from "@/composition/commerce";
 import { connection } from "next/server";
+import { publicRaffleTitle } from "@/shared/domain/public-raffle-title";
+import { BrandHeader } from "@/app/brand-header";
 import { CheckoutForm } from "./checkout-form";
 
 function formatPhone(phone: string) {
@@ -27,6 +29,7 @@ async function RegisterBody({
     return (
       <main className="checkout-page">
         <section className="checkout-card">
+          <BrandHeader />
           <h1>Este enlace ya no sirve</h1>
           <p>Vuelve a WhatsApp y pide uno nuevo.</p>
         </section>
@@ -36,13 +39,13 @@ async function RegisterBody({
 
   const free = context.raffle?.kind === "free";
   const selling = Boolean(context.raffle?.selling && context.raffle.remaining > 0);
-  const title = context.raffle?.name ?? (context.customer ? "Tus datos" : "Registro");
+  const title = context.raffle ? publicRaffleTitle(context.raffle.name) : undefined;
 
   return (
     <main className="checkout-page">
       <section className="checkout-card">
+        <BrandHeader title={title} />
         <header className="checkout-head">
-          <h1>{title}</h1>
           <p className="checkout-phone">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M7 3h3l1.5 4-2 1.5a12 12 0 0 0 6 6L17 13l4 1.5V18a2 2 0 0 1-2 2A15 15 0 0 1 5 6a2 2 0 0 1 2-3z" />
@@ -85,7 +88,6 @@ async function RegisterBody({
             priceCents={context.raffle!.ticketPriceCents}
             ticketsPerParticipant={context.raffle!.ticketsPerParticipant}
             remaining={context.raffle!.remaining}
-            raffleName={context.raffle!.name}
             submitLabel={free ? "Registrarme" : context.customer ? "Comprar" : "Registrarme y comprar"}
             error={query.error}
           />
@@ -111,7 +113,7 @@ export default function RegisterPage(props: {
       fallback={
         <main className="checkout-page">
           <section className="checkout-card">
-            <h1>Registro</h1>
+            <BrandHeader />
           </section>
         </main>
       }

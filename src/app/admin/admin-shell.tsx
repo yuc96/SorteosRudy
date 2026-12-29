@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -84,12 +85,8 @@ export function AdminShell({
     <div className={`admin-shell${live ? " is-live" : ""}`}>
       <header className="admin-topbar">
         <div className="admin-brand">
-          <span className="brand-mark">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 0 0-2 2v3a2 2 0 1 1 0 4v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3a2 2 0 1 1 0-4V7a2 2 0 0 0-2-2H5z" />
-            </svg>
-          </span>
-          <strong>Sorteos Admin</strong>
+          <Image className="brand-mark-logo" src="/sierranet-favicon.png" alt="" width={36} height={36} />
+          <strong>SierraNet</strong>
         </div>
         <button
           type="button"
@@ -110,14 +107,10 @@ export function AdminShell({
 
       <aside className={`admin-sidebar${open ? " is-open" : ""}`}>
         <div className="admin-brand">
-          <span className="brand-mark">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 0 0-2 2v3a2 2 0 1 1 0 4v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3a2 2 0 1 1 0-4V7a2 2 0 0 0-2-2H5z" />
-            </svg>
-          </span>
+          <Image className="brand-mark-logo" src="/sierranet-favicon.png" alt="" width={36} height={36} />
           <div>
-            <strong>Sorteos Admin</strong>
-            <span>Panel de control</span>
+            <strong>SierraNet</strong>
+            <span>sierranet.ec</span>
           </div>
         </div>
         <nav>

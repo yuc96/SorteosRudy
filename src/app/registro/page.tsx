@@ -1,8 +1,17 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { getPublicRegistration } from "@/composition/commerce";
+import { publicRaffleTitle } from "@/shared/domain/public-raffle-title";
 import { CheckoutForm } from "@/app/r/[token]/checkout-form";
+import { BrandHeader } from "@/app/brand-header";
 import { registerPublicCheckout } from "./actions";
+
+export async function generateMetadata() {
+  const raffle = await getPublicRegistration();
+  return {
+    title: raffle.hasRaffle ? publicRaffleTitle(raffle.name) : "SierraNet",
+  };
+}
 
 async function PublicRegisterBody({
   searchParams,
@@ -12,14 +21,12 @@ async function PublicRegisterBody({
   await connection();
   const query = await searchParams;
   const raffle = await getPublicRegistration();
-  const title = raffle.selling ? raffle.name : "Registro";
+  const title = raffle.hasRaffle ? publicRaffleTitle(raffle.name) : undefined;
 
   return (
     <main className="checkout-page">
       <section className="checkout-card">
-        <header className="checkout-head">
-          <h1>{title}</h1>
-        </header>
+        <BrandHeader title={title} />
 
         {query.ok ? (
           <div className="checkout-success">
@@ -48,7 +55,6 @@ async function PublicRegisterBody({
             priceCents={raffle.ticketPriceCents}
             ticketsPerParticipant={raffle.ticketsPerParticipant}
             remaining={raffle.remaining}
-            raffleName={raffle.name}
             submitLabel={raffle.free ? "Registrarme" : "Registrarme y comprar"}
             error={query.error}
             action={registerPublicCheckout}
@@ -76,7 +82,7 @@ export default function PublicRegisterPage({
       fallback={
         <main className="checkout-page">
           <section className="checkout-card">
-            <h1>Registro</h1>
+            <BrandHeader />
           </section>
         </main>
       }

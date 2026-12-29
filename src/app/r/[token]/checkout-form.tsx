@@ -17,7 +17,6 @@ type CheckoutFormProps = {
   priceCents: number;
   ticketsPerParticipant: number;
   remaining: number;
-  raffleName: string;
   submitLabel: string;
   error?: string;
   action?: (prev: CheckoutState, formData: FormData) => Promise<CheckoutState>;
@@ -59,7 +58,6 @@ export function CheckoutForm({
   priceCents,
   ticketsPerParticipant,
   remaining,
-  raffleName,
   submitLabel,
   error,
   action = registerCheckout,
@@ -276,14 +274,12 @@ export function CheckoutForm({
 
         {free ? (
           <div className="checkout-grant">
-            <p className="checkout-qty-name">{raffleName}</p>
             <p className="checkout-qty-price">Recibes {granted}</p>
           </div>
         ) : (
           <>
             <div className="checkout-qty">
               <div>
-                <p className="checkout-qty-name">{raffleName}</p>
                 <p className="checkout-qty-price">{formatMoney(priceCents)} por boleto</p>
               </div>
               <div className="checkout-stepper">

@@ -17,7 +17,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     <Suspense
       fallback={
         <main className="work-page">
-          <h1>Sorteos Admin</h1>
+          <h1>SierraNet</h1>
         </main>
       }
     >

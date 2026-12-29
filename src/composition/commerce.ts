@@ -204,7 +204,7 @@ export async function getPublicRegistration() {
   const raffle = await store.raffles.findActive();
   if (!raffle) {
     return {
-      name: "Sorteos Rudy",
+      name: "",
       kind: "paid" as const,
       ticketPriceCents: 0,
       ticketsPerParticipant: 1,
@@ -476,7 +476,8 @@ export async function getPublicHome() {
   const store = await createStore();
   const raffle = await store.raffles.findActive();
   return {
-    name: raffle?.name ?? "Sorteos Rudy",
+    name: raffle?.name ?? "",
+    hasRaffle: Boolean(raffle),
     free: Boolean(raffle && isFreeRaffle(raffle)),
     selling: Boolean(raffle && isSalesOpen(raffle, store.clock.now()) && remainingTickets(raffle) > 0),
   };

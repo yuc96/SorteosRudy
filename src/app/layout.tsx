@@ -9,8 +9,11 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Sorteos Rudy",
-  description: "Compra de boletos y administración del sorteo.",
+  title: "SierraNet",
+  description: "Sorteos de SierraNet.",
+  icons: {
+    icon: "/sierranet-favicon.png",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
