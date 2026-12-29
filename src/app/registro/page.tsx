@@ -7,6 +7,7 @@ import { BrandHeader } from "@/app/brand-header";
 import { registerPublicCheckout } from "./actions";
 
 export async function generateMetadata() {
+  await connection();
   const raffle = await getPublicRegistration();
   return {
     title: raffle.hasRaffle ? publicRaffleTitle(raffle.name) : "SierraNet",

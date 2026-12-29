@@ -5,6 +5,7 @@ import { publicRaffleTitle } from "@/shared/domain/public-raffle-title";
 import { BrandHeader } from "./brand-header";
 
 export async function generateMetadata() {
+  await connection();
   const home = await getPublicHome();
   return {
     title: home.hasRaffle ? publicRaffleTitle(home.name) : "SierraNet",
