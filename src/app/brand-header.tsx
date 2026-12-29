@@ -6,7 +6,7 @@ export function BrandHeader({ title }: { title?: string }) {
       <a className="brand-logo-link" href="https://sierranet.ec">
         <Image
           className="brand-logo"
-          src="/sierranet-logo.png"
+          src="/sierranet-logo-white.png"
           alt="SierraNet"
           width={220}
           height={62}
