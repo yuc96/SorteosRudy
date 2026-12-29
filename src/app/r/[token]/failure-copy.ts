@@ -3,7 +3,7 @@ export type CheckoutFailure = {
   title: string;
   detail: string;
   action: string;
-  field?: "cedula" | "name";
+  field?: "cedula" | "name" | "phone";
 };
 
 export function checkoutFailure(code: string | undefined, fallback: string, free: boolean): CheckoutFailure {
@@ -15,6 +15,14 @@ export function checkoutFailure(code: string | undefined, fallback: string, free
         detail: fallback || "Debe tener 10 dígitos y ser una cédula ecuatoriana válida.",
         action: "Corregir cédula",
         field: "cedula",
+      };
+    case "INVALID_PHONE":
+      return {
+        code,
+        title: "Revisa el celular",
+        detail: fallback || "Escribe un celular ecuatoriano, por ejemplo 0991234567.",
+        action: "Corregir celular",
+        field: "phone",
       };
     case "INVALID_NAME":
       return {
@@ -31,6 +39,14 @@ export function checkoutFailure(code: string | undefined, fallback: string, free
         detail: "Está registrada con otro WhatsApp. Usa tu cédula o escribe desde ese número.",
         action: "Entendido",
         field: "cedula",
+      };
+    case "PHONE_TAKEN":
+      return {
+        code,
+        title: "Ese celular ya está en uso",
+        detail: "Está registrado con otra cédula. Usa el número de esa persona o escribe otra cédula.",
+        action: "Corregir celular",
+        field: "phone",
       };
     case "ALREADY_REGISTERED":
       return {

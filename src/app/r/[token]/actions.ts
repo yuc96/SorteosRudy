@@ -10,6 +10,7 @@ export type CheckoutState = {
   firstName: string;
   lastName: string;
   cedula: string;
+  phone: string;
   quantity: number;
 };
 
@@ -23,6 +24,7 @@ export async function registerCheckout(
     firstName: String(formData.get("firstName") ?? ""),
     lastName: String(formData.get("lastName") ?? ""),
     cedula: String(formData.get("cedula") ?? ""),
+    phone: String(formData.get("phone") ?? ""),
     quantity: Number(formData.get("quantity") ?? 1),
   };
 

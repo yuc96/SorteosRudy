@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { getRaffleDashboard, listAdminTickets } from "@/composition/commerce";
+import { getRaffleDashboard, listAdminTickets, publicRegistrationUrl } from "@/composition/commerce";
 import {
   defaultRaffleSchedule,
   formatEcuadorDateTime,
@@ -12,6 +12,7 @@ import { raffleStatusLabel, ticketStatusLabel } from "../labels";
 import { csrfValue, requireAdminId } from "../session";
 import { CloseRaffleForm } from "./close-raffle-form";
 import { CopyHash } from "./copy-hash";
+import { CopyUrl } from "./copy-url";
 import { RaffleConfigForm } from "./raffle-config-form";
 
 async function RaffleBody({ saved }: { saved: boolean }) {
@@ -59,6 +60,16 @@ async function RaffleBody({ saved }: { saved: boolean }) {
           </Link>
         ) : null}
       </div>
+
+      {raffle ? (
+        <div className="hash-box">
+          <div>
+            <p>URL pública</p>
+            <code>{publicRegistrationUrl()}</code>
+          </div>
+          <CopyUrl value={publicRegistrationUrl()} />
+        </div>
+      ) : null}
 
       {raffle ? (
         <div className="kpi-row">

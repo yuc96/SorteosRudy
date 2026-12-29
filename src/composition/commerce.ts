@@ -5,7 +5,7 @@ import { DrawNextWinner } from "@/modules/draws/application/draw-next-winner";
 import { ScheduleOrderJobs } from "@/modules/jobs/application/schedule-order-jobs";
 import { ProcessDueJobs } from "@/modules/jobs/application/process-due-jobs";
 import { formatAccountMessage } from "@/modules/messaging/application/format-account-message";
-import { normalizePhone } from "@/modules/messaging/domain/phone";
+import { normalizePhone, parseEcuadorMobile } from "@/modules/messaging/domain/phone";
 import {
   parseEvolutionWebhook,
   type EvolutionWebhookPayload,
@@ -90,21 +90,16 @@ export async function getRegistrationContext(token: string) {
   };
 }
 
-export async function registerAndOrder(input: {
-  token: string;
+async function registerAndOrderForPhone(input: {
+  phone: string;
   cedula: string;
   firstName: string;
   lastName: string;
   quantity: number;
 }) {
-  const phone = readRegistrationToken(input.token);
-  if (!phone) {
-    throw new DomainError("Este enlace ya no sirve.", "INVALID_TOKEN");
-  }
-
   const store = await createStore();
   const customer = await new RegisterCustomer(store.customers, store.clock).execute({
-    phone,
+    phone: input.phone,
     cedula: input.cedula,
     firstName: input.firstName,
     lastName: input.lastName,
@@ -114,32 +109,27 @@ export async function registerAndOrder(input: {
     store.raffles,
     store.orders,
     store.clock,
-  ).execute({ phone, quantity: input.quantity });
+  ).execute({ phone: input.phone, quantity: input.quantity });
   const accounts = await store.accounts.listActive();
   const message = formatAccountMessage({
     quantity: order.quantity,
     amountCents: order.amountCents,
     accounts,
   });
-  await store.messaging.sendText(phone, message);
+  await store.messaging.sendText(input.phone, message);
   await new ScheduleOrderJobs(store.jobs, store.clock).execute(order);
   return { customer, order, message };
 }
 
-export async function registerFree(input: {
-  token: string;
+async function registerFreeForPhone(input: {
+  phone: string;
   cedula: string;
   firstName: string;
   lastName: string;
 }) {
-  const phone = readRegistrationToken(input.token);
-  if (!phone) {
-    throw new DomainError("Este enlace ya no sirve.", "INVALID_TOKEN");
-  }
-
   const store = await createStore();
   const customer = await new RegisterCustomer(store.customers, store.clock).execute({
-    phone,
+    phone: input.phone,
     cedula: input.cedula,
     firstName: input.firstName,
     lastName: input.lastName,
@@ -151,13 +141,13 @@ export async function registerFree(input: {
     store.orders,
     issuer,
     store.clock,
-  ).execute({ phone });
+  ).execute({ phone: input.phone });
   const raffle = await store.raffles.findById(result.order.raffleId);
 
   try {
     await deliverTicketPdf(
       {
-        phone,
+        phone: input.phone,
         raffleName: raffle?.name ?? "Sorteo",
         tickets: result.tickets,
         messaging: store.messaging,
@@ -176,6 +166,107 @@ export async function registerFree(input: {
   }
 
   return { customer, order: result.order, tickets: result.tickets };
+}
+
+export async function registerAndOrder(input: {
+  token: string;
+  cedula: string;
+  firstName: string;
+  lastName: string;
+  quantity: number;
+}) {
+  const phone = readRegistrationToken(input.token);
+  if (!phone) {
+    throw new DomainError("Este enlace ya no sirve.", "INVALID_TOKEN");
+  }
+  return registerAndOrderForPhone({ ...input, phone });
+}
+
+export async function registerFree(input: {
+  token: string;
+  cedula: string;
+  firstName: string;
+  lastName: string;
+}) {
+  const phone = readRegistrationToken(input.token);
+  if (!phone) {
+    throw new DomainError("Este enlace ya no sirve.", "INVALID_TOKEN");
+  }
+  return registerFreeForPhone({ ...input, phone });
+}
+
+export function publicRegistrationUrl() {
+  return `${optionalEnv("APP_PUBLIC_URL", "http://localhost:3000")}/registro`;
+}
+
+export async function getPublicRegistration() {
+  const store = await createStore();
+  const raffle = await store.raffles.findActive();
+  if (!raffle) {
+    return {
+      name: "Sorteos Rudy",
+      kind: "paid" as const,
+      ticketPriceCents: 0,
+      ticketsPerParticipant: 1,
+      remaining: 0,
+      selling: false,
+      free: false,
+      hasRaffle: false,
+    };
+  }
+  const selling = isSalesOpen(raffle, store.clock.now()) && remainingTickets(raffle) > 0;
+  return {
+    name: raffle.name,
+    kind: raffleKind(raffle),
+    ticketPriceCents: raffle.ticketPriceCents,
+    ticketsPerParticipant: raffleTicketsPerParticipant(raffle),
+    remaining: remainingTickets(raffle),
+    selling,
+    free: isFreeRaffle(raffle),
+    hasRaffle: true,
+  };
+}
+
+export async function registerPublic(input: {
+  phone: string;
+  cedula: string;
+  firstName: string;
+  lastName: string;
+  quantity: number;
+}) {
+  const phone = parseEcuadorMobile(input.phone);
+  if (!phone) {
+    throw new DomainError(
+      "El celular debe ser un número ecuatoriano válido, por ejemplo 0991234567.",
+      "INVALID_PHONE",
+    );
+  }
+
+  const store = await createStore();
+  const raffle = await store.raffles.findActive();
+  if (!raffle || !isSalesOpen(raffle, store.clock.now())) {
+    throw new DomainError(
+      raffle && isFreeRaffle(raffle) ? "El registro ya cerró." : "La venta ya cerró.",
+      "RAFFLE_CLOSED",
+    );
+  }
+
+  if (isFreeRaffle(raffle)) {
+    return registerFreeForPhone({
+      phone,
+      cedula: input.cedula,
+      firstName: input.firstName,
+      lastName: input.lastName,
+    });
+  }
+
+  return registerAndOrderForPhone({
+    phone,
+    cedula: input.cedula,
+    firstName: input.firstName,
+    lastName: input.lastName,
+    quantity: input.quantity,
+  });
 }
 
 export async function handleInboundText(phoneRaw: string, providerMessageId: string, text: string) {
@@ -387,7 +478,7 @@ export async function getPublicHome() {
   return {
     name: raffle?.name ?? "Sorteos Rudy",
     free: Boolean(raffle && isFreeRaffle(raffle)),
-    selling: Boolean(raffle && isSalesOpen(raffle, store.clock.now())),
+    selling: Boolean(raffle && isSalesOpen(raffle, store.clock.now()) && remainingTickets(raffle) > 0),
   };
 }
 

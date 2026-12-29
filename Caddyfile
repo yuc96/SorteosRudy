@@ -1,20 +1,29 @@
 eventos.sierranet.ec {
 	encode gzip
-	reverse_proxy web:3000
-}
 
-whatsapp.eventos.sierranet.ec {
-	encode gzip
-	basic_auth {
-		{env.EVOLUTION_PANEL_USER} {env.EVOLUTION_PANEL_HASH}
+	redir /whatsapp /manager
+	redir /whatsapp/ /manager
+
+	@evolutionRoot {
+		path /
+		header Accept *application/json*
+	}
+	handle @evolutionRoot {
+		basic_auth {
+			{env.EVOLUTION_PANEL_USER} {env.EVOLUTION_PANEL_HASH}
+		}
+		reverse_proxy evolution-api:8080
 	}
 
-	@api path /instance* /message* /chat* /webhook* /settings* /group* /label* /proxy* /call* /template* /business* /metrics* /websocket* /rabbitmq* /sqs* /nats* /pusher* /chatwoot* /typebot* /evolutionBot* /openai* /dify* /flowise* /n8n* /evoai* /s3* /manager* /license*
-	handle @api {
+	@evolution path /manager* /assets* /instance* /message* /chat* /webhook* /settings* /group* /label* /proxy* /call* /template* /business* /metrics* /websocket* /rabbitmq* /sqs* /nats* /pusher* /chatwoot* /typebot* /evolutionBot* /openai* /dify* /flowise* /n8n* /evoai* /s3* /license* /socket.io* /engine.io* /verify-creds*
+	handle @evolution {
+		basic_auth {
+			{env.EVOLUTION_PANEL_USER} {env.EVOLUTION_PANEL_HASH}
+		}
 		reverse_proxy evolution-api:8080
 	}
 
 	handle {
-		reverse_proxy evolution-manager:80
+		reverse_proxy web:3000
 	}
 }

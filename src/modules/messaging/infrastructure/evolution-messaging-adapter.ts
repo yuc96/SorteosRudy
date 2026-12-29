@@ -3,7 +3,7 @@ import type {
   LinkButtonMessage,
   MessagingPort,
 } from "@/modules/messaging/domain/ports/messaging-port";
-import { requireEnv } from "@/shared/infrastructure/env";
+import { optionalEnv, requireEnv } from "@/shared/infrastructure/env";
 
 type EvolutionMediaResponse = {
   base64?: string;
@@ -90,11 +90,23 @@ export class EvolutionMessagingAdapter implements MessagingPort {
   private post(path: string, body: unknown): Promise<Response> {
     return fetch(`${requireEnv("EVOLUTION_BASE_URL")}${path}`, {
       method: "POST",
-      headers: {
-        apikey: requireEnv("EVOLUTION_API_KEY"),
-        "Content-Type": "application/json",
-      },
+      headers: this.headers(),
       body: JSON.stringify(body),
     });
+  }
+
+  private headers(): Record<string, string> {
+    const headers: Record<string, string> = {
+      apikey: requireEnv("EVOLUTION_API_KEY"),
+      "Content-Type": "application/json",
+    };
+    const panelUser = optionalEnv("EVOLUTION_PANEL_USER");
+    const panelPassword = optionalEnv("EVOLUTION_PANEL_PASSWORD");
+
+    if (panelUser && panelPassword) {
+      headers.Authorization = `Basic ${Buffer.from(`${panelUser}:${panelPassword}`).toString("base64")}`;
+    }
+
+    return headers;
   }
 }

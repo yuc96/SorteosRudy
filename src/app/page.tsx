@@ -9,11 +9,19 @@ async function HomeBody() {
     <main className="public-page">
       <section className="public-card">
         <h1>{home.name}</h1>
-        <p className="muted">
-          {home.free
-            ? "Escribe al WhatsApp del sorteo para registrarte."
-            : "Escribe al WhatsApp del sorteo para registrarte y comprar boletos."}
-        </p>
+        {home.selling ? (
+          <p>
+            <a className="btn public-register" href="/registro">
+              {home.free ? "Registrarme" : "Comprar boletos"}
+            </a>
+          </p>
+        ) : (
+          <p className="muted">
+            {home.free
+              ? "Escribe al WhatsApp del sorteo para registrarte."
+              : "Escribe al WhatsApp del sorteo para registrarte y comprar boletos."}
+          </p>
+        )}
         <p>
           <a href="/admin/login">Administración</a>
         </p>

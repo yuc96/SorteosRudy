@@ -11,6 +11,8 @@ function stubEnv() {
   process.env.EVOLUTION_BASE_URL = "http://evolution.test";
   process.env.EVOLUTION_API_KEY = "test-key";
   process.env.EVOLUTION_INSTANCE = "sorteos";
+  delete process.env.EVOLUTION_PANEL_USER;
+  delete process.env.EVOLUTION_PANEL_PASSWORD;
 }
 
 describe("EvolutionMessagingAdapter", () => {
@@ -118,5 +120,26 @@ describe("EvolutionMessagingAdapter", () => {
     const downloaded = await new EvolutionMessagingAdapter().downloadMedia("MSG123");
     expect(downloaded.mimeType).toBe("image/jpeg");
     expect(Array.from(downloaded.bytes)).toEqual(Array.from(bytes));
+  });
+
+  test("sends Caddy basic auth when the panel credentials are set", async () => {
+    stubEnv();
+    process.env.EVOLUTION_PANEL_USER = "whatsapp";
+    process.env.EVOLUTION_PANEL_PASSWORD = "panel-secret";
+    const calls: Array<HeadersInit | undefined> = [];
+
+    globalThis.fetch = (async (_input, init) => {
+      calls.push(init?.headers);
+      return new Response("{}", { status: 201 });
+    }) as typeof fetch;
+
+    await new EvolutionMessagingAdapter().sendText("593999000111", "hola");
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toEqual({
+      apikey: "test-key",
+      "Content-Type": "application/json",
+      Authorization: `Basic ${Buffer.from("whatsapp:panel-secret").toString("base64")}`,
+    });
   });
 });

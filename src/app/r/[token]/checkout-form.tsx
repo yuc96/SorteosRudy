@@ -7,7 +7,9 @@ import { FailureDialog } from "./failure-dialog";
 import { checkoutFailure } from "./failure-copy";
 
 type CheckoutFormProps = {
-  token: string;
+  token?: string;
+  phone?: string;
+  collectPhone?: boolean;
   firstName: string;
   lastName: string;
   cedula: string;
@@ -18,9 +20,10 @@ type CheckoutFormProps = {
   raffleName: string;
   submitLabel: string;
   error?: string;
+  action?: (prev: CheckoutState, formData: FormData) => Promise<CheckoutState>;
 };
 
-function fieldError(error: string | undefined, field: "name" | "cedula" | "form") {
+function fieldError(error: string | undefined, field: "name" | "cedula" | "phone" | "form") {
   if (!error) {
     return null;
   }
@@ -28,16 +31,27 @@ function fieldError(error: string | undefined, field: "name" | "cedula" | "form"
   if (field === "cedula") {
     return text.includes("cédula") || text.includes("cedula") ? error : null;
   }
+  if (field === "phone") {
+    return text.includes("celular") || text.includes("teléfono") || text.includes("telefono") ? error : null;
+  }
   if (field === "name") {
     return text.includes("nombre") || text.includes("apellido") ? error : null;
   }
-  return text.includes("cédula") || text.includes("cedula") || text.includes("nombre") || text.includes("apellido")
+  return text.includes("cédula") ||
+    text.includes("cedula") ||
+    text.includes("nombre") ||
+    text.includes("apellido") ||
+    text.includes("celular") ||
+    text.includes("teléfono") ||
+    text.includes("telefono")
     ? null
     : error;
 }
 
 export function CheckoutForm({
   token,
+  phone = "",
+  collectPhone = false,
   firstName,
   lastName,
   cedula,
@@ -48,6 +62,7 @@ export function CheckoutForm({
   raffleName,
   submitLabel,
   error,
+  action = registerCheckout,
 }: CheckoutFormProps) {
   const free = kind === "free";
   const max = Math.max(1, remaining);
@@ -56,19 +71,22 @@ export function CheckoutForm({
     firstName,
     lastName,
     cedula,
+    phone,
     quantity: 1,
   };
-  const [state, formAction, pending] = useActionState(registerCheckout, initial);
+  const [state, formAction, pending] = useActionState(action, initial);
   const [quantity, setQuantity] = useState(Math.min(max, Math.max(1, state.quantity || 1)));
   const [quantityDraft, setQuantityDraft] = useState(String(Math.min(max, Math.max(1, state.quantity || 1))));
   const [firstNameValue, setFirstNameValue] = useState(state.firstName);
   const [lastNameValue, setLastNameValue] = useState(state.lastName);
   const [cedulaValue, setCedulaValue] = useState(state.cedula);
+  const [phoneValue, setPhoneValue] = useState(state.phone);
   const [localError, setLocalError] = useState<string | null>(null);
   const [localCode, setLocalCode] = useState<string | undefined>();
   const [dismissedKey, setDismissedKey] = useState<string | null>(null);
   const cedulaRef = useRef<HTMLInputElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
+  const phoneRef = useRef<HTMLInputElement>(null);
   const shownError = localError ?? state.error;
   const shownCode = localCode ?? state.code;
   const failureKey = shownError ? `${shownCode ?? ""}:${shownError}` : null;
@@ -76,6 +94,7 @@ export function CheckoutForm({
     failureKey && dismissedKey !== failureKey ? checkoutFailure(shownCode, shownError!, free) : null;
   const cedulaHint = fieldError(shownError ?? undefined, "cedula");
   const nameHint = fieldError(shownError ?? undefined, "name");
+  const phoneHint = fieldError(shownError ?? undefined, "phone");
   const parsedDraft = Number(quantityDraft);
   const shownQuantity =
     Number.isInteger(parsedDraft) && parsedDraft >= 1 ? Math.min(max, parsedDraft) : quantity;
@@ -105,6 +124,9 @@ export function CheckoutForm({
     if (field === "name") {
       nameRef.current?.focus();
     }
+    if (field === "phone") {
+      phoneRef.current?.focus();
+    }
   }
 
   return (
@@ -119,6 +141,13 @@ export function CheckoutForm({
             event.preventDefault();
             setLocalError("Nombres y apellidos son obligatorios.");
             setLocalCode("INVALID_NAME");
+            setDismissedKey(null);
+            return;
+          }
+          if (collectPhone && phoneValue.replace(/\D/g, "").length < 9) {
+            event.preventDefault();
+            setLocalError("El celular debe ser un número ecuatoriano válido, por ejemplo 0991234567.");
+            setLocalCode("INVALID_PHONE");
             setDismissedKey(null);
             return;
           }
@@ -141,9 +170,41 @@ export function CheckoutForm({
           setLocalCode(undefined);
         }}
       >
-        <input type="hidden" name="token" value={token} />
+        {token ? <input type="hidden" name="token" value={token} /> : null}
         <input type="hidden" name="kind" value={kind} />
         {free ? <input type="hidden" name="quantity" value={ticketsPerParticipant} /> : null}
+
+        {collectPhone ? (
+          <>
+            <label>
+              Celular
+              <input
+                ref={phoneRef}
+                name="phone"
+                value={phoneValue}
+                inputMode="tel"
+                autoComplete="tel"
+                required
+                aria-invalid={Boolean(phoneHint)}
+                aria-describedby={phoneHint ? "phone-error" : "phone-help"}
+                onChange={(event) => {
+                  setPhoneValue(event.target.value);
+                  setLocalError(null);
+                  setLocalCode(undefined);
+                }}
+              />
+            </label>
+            {phoneHint ? (
+              <p id="phone-error" className="checkout-error" role="alert">
+                {phoneHint}
+              </p>
+            ) : (
+              <p id="phone-help" className="checkout-help">
+                Ejemplo: 0991234567
+              </p>
+            )}
+          </>
+        ) : null}
 
         <div className="checkout-names">
           <label>

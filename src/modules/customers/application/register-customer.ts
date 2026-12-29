@@ -36,6 +36,10 @@ export class RegisterCustomer {
       throw new DomainError("Esa cédula ya está registrada con otro teléfono.", "CEDULA_TAKEN");
     }
 
+    if (existingPhone && existingPhone.cedula !== cedula) {
+      throw new DomainError("Ese teléfono ya está registrado con otra cédula.", "PHONE_TAKEN");
+    }
+
     const now = this.clock.now();
     const customer: Customer = {
       id: existingPhone?.id ?? createId(),
