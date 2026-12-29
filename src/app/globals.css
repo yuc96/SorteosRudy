@@ -236,8 +236,7 @@ textarea {
 .brand-logo {
   width: min(100%, 13.5rem);
   height: auto;
-  background: #000;
-  border-radius: 0.65rem;
+  background: #fff;
 }
 
 .brand-header h1 {
@@ -265,7 +264,7 @@ textarea {
   border-radius: 999px;
   object-fit: cover;
   flex: none;
-  background: #000;
+  background: #fff;
 }
 
 .auth-page {
