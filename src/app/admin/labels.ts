@@ -3,9 +3,9 @@ export function raffleStatusLabel(status: string) {
     case "draft":
       return "Borrador";
     case "selling":
-      return "En venta";
+      return "Abierto";
     case "closed":
-      return "Ventas cerradas";
+      return "Cerrado";
     case "drawing":
       return "Sorteando";
     case "completed":

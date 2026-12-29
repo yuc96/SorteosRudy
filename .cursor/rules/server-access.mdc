@@ -1,0 +1,8 @@
+---
+description: Usar SERVER.md para conectar al servidor 10.99.2.7
+alwaysApply: true
+---
+
+# Acceso al servidor
+
+Cuando el usuario pida conectarse al servidor, lee [SERVER.md](SERVER.md) y usa esos datos. No inventes host, puerto ni clave. No subas `SERVER.md` a git.

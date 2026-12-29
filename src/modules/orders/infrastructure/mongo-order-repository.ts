@@ -23,6 +23,17 @@ export class MongoOrderRepository implements OrderRepository {
     );
   }
 
+  async findApprovedForRaffle(raffleId: string, customerId: string, phone: string): Promise<Order | null> {
+    return this.collection().findOne(
+      {
+        raffleId,
+        status: "approved",
+        $or: [{ customerId }, { phone }],
+      },
+      { projection: { _id: 0 } },
+    );
+  }
+
   async list(): Promise<Order[]> {
     return this.collection().find({}, { projection: { _id: 0 } }).sort({ createdAt: -1 }).toArray();
   }

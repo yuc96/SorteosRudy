@@ -45,10 +45,13 @@ export async function raffleAction(_state: { error: string } | null, formData: F
   try {
     await assertCsrf(formData);
     const actorId = await requireAdminId();
+    const kind = formData.get("kind") === "free" ? "free" : "paid";
     await saveRaffle({
       actorId,
       name: String(formData.get("name") ?? "Sorteo"),
-      ticketPriceCents: Math.round(Number(formData.get("price")) * 100),
+      kind,
+      ticketPriceCents: kind === "free" ? 0 : Math.round(Number(formData.get("price")) * 100),
+      ticketsPerParticipant: kind === "free" ? Number(formData.get("ticketsPerParticipant") ?? 1) : 1,
       totalTickets: Number(formData.get("total")),
       winnerCount: Number(formData.get("winners")),
       salesStartAt: parseEcuadorDateTime(String(formData.get("salesStartAt") ?? "")),

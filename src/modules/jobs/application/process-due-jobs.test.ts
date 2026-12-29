@@ -40,6 +40,9 @@ class MemoryOrders implements OrderRepository {
   async findOpenByPhone() {
     return this.order;
   }
+  async findApprovedForRaffle() {
+    return null;
+  }
   async list() {
     return [this.order];
   }

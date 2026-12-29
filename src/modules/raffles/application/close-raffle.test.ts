@@ -44,7 +44,9 @@ class MemoryDraws implements DrawRepository {
 const raffle: Raffle = {
   id: "raffle-1",
   name: "Sorteo",
+  kind: "paid",
   ticketPriceCents: 100,
+  ticketsPerParticipant: 1,
   totalTickets: 10,
   winnerCount: 1,
   nextTicketNumber: 2,

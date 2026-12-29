@@ -45,7 +45,8 @@ async function OrdersBody({ aviso }: { aviso?: string }) {
               <div>
                 <strong>{customerName}</strong>
                 <p>
-                  {order.quantity} boletos · {formatMoney(order.amountCents)} · {orderStatusLabel(order.status)}
+                  {order.quantity} boletos · {order.amountCents === 0 ? "Gratis" : formatMoney(order.amountCents)} ·{" "}
+                  {orderStatusLabel(order.status)}
                 </p>
                 <p>
                   {order.phone}

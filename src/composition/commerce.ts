@@ -6,7 +6,12 @@ import { ScheduleOrderJobs } from "@/modules/jobs/application/schedule-order-job
 import { ProcessDueJobs } from "@/modules/jobs/application/process-due-jobs";
 import { formatAccountMessage } from "@/modules/messaging/application/format-account-message";
 import { normalizePhone } from "@/modules/messaging/domain/phone";
+import {
+  parseEvolutionWebhook,
+  type EvolutionWebhookPayload,
+} from "@/modules/messaging/infrastructure/evolution-webhook";
 import { CreateOrder } from "@/modules/orders/application/create-order";
+import { RegisterFreeEntry } from "@/modules/orders/application/register-free-entry";
 import { ApproveOrder } from "@/modules/orders/application/approve-order";
 import { RejectOrder } from "@/modules/orders/application/reject-order";
 import { AttachReceipt } from "@/modules/payments/application/attach-receipt";
@@ -14,7 +19,13 @@ import { SaveBankAccount } from "@/modules/payments/application/save-bank-accoun
 import { ConfigureRaffle } from "@/modules/raffles/application/configure-raffle";
 import { CloseRaffle } from "@/modules/raffles/application/close-raffle";
 import { RedrawWinner } from "@/modules/draws/application/redraw-winner";
-import { isSalesOpen } from "@/modules/raffles/domain/raffle";
+import {
+  isFreeRaffle,
+  isSalesOpen,
+  raffleKind,
+  raffleTicketsPerParticipant,
+} from "@/modules/raffles/domain/raffle";
+import type { RaffleKind } from "@/modules/raffles/domain/raffle";
 import { IssueTickets } from "@/modules/tickets/application/issue-tickets";
 import { VerifyTicket } from "@/modules/tickets/application/verify-ticket";
 import { remainingTickets } from "@/modules/raffles/domain/raffle";
@@ -57,13 +68,21 @@ export async function getRegistrationContext(token: string) {
   const store = await createStore();
   const customer = await store.customers.findByPhone(phone);
   const raffle = await store.raffles.findActive();
+  const alreadyRegistered = Boolean(
+    raffle &&
+      customer &&
+      (await store.orders.findApprovedForRaffle(raffle.id, customer.id, phone)),
+  );
   return {
     phone,
     customer,
+    alreadyRegistered,
     raffle: raffle
       ? {
           name: raffle.name,
+          kind: raffleKind(raffle),
           ticketPriceCents: raffle.ticketPriceCents,
+          ticketsPerParticipant: raffleTicketsPerParticipant(raffle),
           remaining: remainingTickets(raffle),
           selling: isSalesOpen(raffle, store.clock.now()),
         }
@@ -80,7 +99,7 @@ export async function registerAndOrder(input: {
 }) {
   const phone = readRegistrationToken(input.token);
   if (!phone) {
-    throw new Error("El enlace de registro no es válido.");
+    throw new DomainError("Este enlace ya no sirve.", "INVALID_TOKEN");
   }
 
   const store = await createStore();
@@ -107,6 +126,58 @@ export async function registerAndOrder(input: {
   return { customer, order, message };
 }
 
+export async function registerFree(input: {
+  token: string;
+  cedula: string;
+  firstName: string;
+  lastName: string;
+}) {
+  const phone = readRegistrationToken(input.token);
+  if (!phone) {
+    throw new DomainError("Este enlace ya no sirve.", "INVALID_TOKEN");
+  }
+
+  const store = await createStore();
+  const customer = await new RegisterCustomer(store.customers, store.clock).execute({
+    phone,
+    cedula: input.cedula,
+    firstName: input.firstName,
+    lastName: input.lastName,
+  });
+  const issuer = new IssueTickets(store.raffles, store.tickets, store.clock);
+  const result = await new RegisterFreeEntry(
+    store.customers,
+    store.raffles,
+    store.orders,
+    issuer,
+    store.clock,
+  ).execute({ phone });
+  const raffle = await store.raffles.findById(result.order.raffleId);
+
+  try {
+    await deliverTicketPdf(
+      {
+        phone,
+        raffleName: raffle?.name ?? "Sorteo",
+        tickets: result.tickets,
+        messaging: store.messaging,
+        ticketPdfs: store.ticketPdfs,
+      },
+      "Tu registro fue confirmado. Ya te enviamos tus boletos.",
+    );
+  } catch (error) {
+    if (error instanceof DomainError && error.code === "TICKET_DELIVERY_FAILED") {
+      throw new DomainError(
+        "Tu registro quedó guardado, pero no pudimos enviar el PDF.",
+        "TICKET_DELIVERY_FAILED",
+      );
+    }
+    throw error;
+  }
+
+  return { customer, order: result.order, tickets: result.tickets };
+}
+
 export async function handleInboundText(phoneRaw: string, providerMessageId: string, text: string) {
   const phone = normalizePhone(phoneRaw);
   const store = await createStore();
@@ -116,23 +187,47 @@ export async function handleInboundText(phoneRaw: string, providerMessageId: str
   }
 
   const customer = await store.customers.findByPhone(phone);
+  const raffle = await store.raffles.findActive();
+  const free = Boolean(raffle && isFreeRaffle(raffle));
   const token = signRegistrationToken(phone);
   const url = `${optionalEnv("APP_PUBLIC_URL", "http://localhost:3000")}/r/${token}`;
   if (!customer) {
     await store.messaging.sendLinkButton(phone, {
-      body: "Para comprar boletos, pulsa el botón y completa tus datos.",
-      buttonTitle: "Comprar boletos",
+      body: free
+        ? "Para registrarte en el sorteo, pulsa el botón y completa tus datos."
+        : "Para comprar boletos, pulsa el botón y completa tus datos.",
+      buttonTitle: free ? "Registrarme" : "Comprar boletos",
       url,
     });
     return;
   }
 
   await store.messaging.sendLinkButton(phone, {
-    body: `Hola ${customerFullName(customer)}. Pulsa el botón para confirmar o editar tus datos y comprar boletos.`,
-    buttonTitle: "Comprar boletos",
+    body: free
+      ? `Hola ${customerFullName(customer)}. Pulsa el botón para confirmar o editar tus datos y registrarte.`
+      : `Hola ${customerFullName(customer)}. Pulsa el botón para confirmar o editar tus datos y comprar boletos.`,
+    buttonTitle: free ? "Registrarme" : "Comprar boletos",
     url,
   });
   void text;
+}
+
+export async function handleEvolutionWebhook(payload: unknown) {
+  const events = parseEvolutionWebhook(payload as EvolutionWebhookPayload);
+  for (const event of events) {
+    if (event.media) {
+      await handleInboundMedia({
+        phoneRaw: event.phone,
+        providerMessageId: event.providerMessageId,
+        mediaId: event.providerMessageId,
+        mimeType: event.media.mimeType,
+      });
+      continue;
+    }
+    if (event.text) {
+      await handleInboundText(event.phone, event.providerMessageId, event.text);
+    }
+  }
 }
 
 export async function handleInboundMedia(input: {
@@ -191,7 +286,9 @@ export async function listAdminTickets() {
 
 export async function saveRaffle(input: {
   name: string;
+  kind: RaffleKind;
   ticketPriceCents: number;
+  ticketsPerParticipant: number;
   totalTickets: number;
   winnerCount: number;
   salesStartAt: Date;
@@ -282,6 +379,16 @@ export async function loadReceiptFile(receiptId: string) {
   }
   const bytes = await store.receiptStorage.read(receipt.storagePath);
   return { receipt, bytes };
+}
+
+export async function getPublicHome() {
+  const store = await createStore();
+  const raffle = await store.raffles.findActive();
+  return {
+    name: raffle?.name ?? "Sorteos Rudy",
+    free: Boolean(raffle && isFreeRaffle(raffle)),
+    selling: Boolean(raffle && isSalesOpen(raffle, store.clock.now())),
+  };
 }
 
 export async function getRaffleDashboard() {
@@ -573,6 +680,14 @@ export async function processJobs() {
 
 export function webhookSecretMatches(header: string | null): boolean {
   const expected = optionalEnv("WHAPI_WEBHOOK_SECRET");
+  if (!expected) {
+    return process.env.NODE_ENV !== "production";
+  }
+  return Boolean(header && safeEqual(header, expected));
+}
+
+export function evolutionWebhookSecretMatches(header: string | null): boolean {
+  const expected = optionalEnv("EVOLUTION_WEBHOOK_SECRET");
   if (!expected) {
     return process.env.NODE_ENV !== "production";
   }

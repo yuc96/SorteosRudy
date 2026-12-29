@@ -4,7 +4,7 @@ import type { Clock } from "@/shared/domain/clock";
 import type { CustomerRepository } from "@/modules/customers/domain/ports/customer-repository";
 import type { Order } from "@/modules/orders/domain/order";
 import type { OrderRepository } from "@/modules/orders/domain/ports/order-repository";
-import { isSalesOpen, remainingTickets } from "@/modules/raffles/domain/raffle";
+import { isFreeRaffle, isSalesOpen, remainingTickets } from "@/modules/raffles/domain/raffle";
 import type { RaffleRepository } from "@/modules/raffles/domain/ports/raffle-repository";
 
 const ORDER_TTL_MS = 60 * 60 * 1000;
@@ -26,6 +26,10 @@ export class CreateOrder {
     const raffle = await this.raffles.findActive();
     if (!raffle || !isSalesOpen(raffle, this.clock.now())) {
       throw new DomainError("No hay un sorteo abierto a la venta.", "RAFFLE_CLOSED");
+    }
+
+    if (isFreeRaffle(raffle)) {
+      throw new DomainError("Este sorteo es gratuito. Debes registrarte, no comprar.", "FREE_RAFFLE");
     }
 
     if (!Number.isInteger(input.quantity) || input.quantity < 1) {

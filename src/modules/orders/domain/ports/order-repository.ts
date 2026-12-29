@@ -3,6 +3,7 @@ import type { Order, OrderStatus, ReminderStage } from "@/modules/orders/domain/
 export interface OrderRepository {
   findById(id: string): Promise<Order | null>;
   findOpenByPhone(phone: string): Promise<Order | null>;
+  findApprovedForRaffle(raffleId: string, customerId: string, phone: string): Promise<Order | null>;
   list(): Promise<Order[]>;
   listByStatus(status: OrderStatus): Promise<Order[]>;
   save(order: Order): Promise<void>;

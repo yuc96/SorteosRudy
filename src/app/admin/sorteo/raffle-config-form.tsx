@@ -6,7 +6,9 @@ import { raffleAction } from "../actions";
 type RaffleConfigFormProps = {
   csrf: string;
   name: string;
+  kind: "paid" | "free";
   price: number;
+  ticketsPerParticipant: number;
   totalTickets: number;
   winnerCount: number;
   salesStartAt: string;
@@ -25,7 +27,9 @@ function csrfFromCookie(fallback: string) {
 export function RaffleConfigForm({
   csrf,
   name,
+  kind,
   price,
+  ticketsPerParticipant,
   totalTickets,
   winnerCount,
   salesStartAt,
@@ -39,13 +43,16 @@ export function RaffleConfigForm({
   const csrfRef = useRef<HTMLInputElement>(null);
   const [form, setForm] = useState({
     name,
+    kind,
     price: String(price),
+    ticketsPerParticipant: String(ticketsPerParticipant),
     total: String(totalTickets),
     winners: String(winnerCount),
     salesStartAt,
     salesEndAt,
     drawAt,
   });
+  const free = form.kind === "free";
 
   function update<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -60,13 +67,36 @@ export function RaffleConfigForm({
   return (
     <form action={action} className="stack-form" onSubmit={syncCsrf}>
       <input ref={csrfRef} type="hidden" name="csrf" defaultValue={csrf} />
+      <input type="hidden" name="kind" value={form.kind} />
       {locked ? (
         <>
           <input type="hidden" name="price" value={form.price} />
+          <input type="hidden" name="ticketsPerParticipant" value={form.ticketsPerParticipant} />
           <input type="hidden" name="total" value={form.total} />
           <input type="hidden" name="winners" value={form.winners} />
         </>
       ) : null}
+      <fieldset className="kind-switch" disabled={locked}>
+        <legend>Tipo de sorteo</legend>
+        <label>
+          <input
+            type="radio"
+            name="kindChoice"
+            checked={!free}
+            onChange={() => update("kind", "paid")}
+          />
+          De pago
+        </label>
+        <label>
+          <input
+            type="radio"
+            name="kindChoice"
+            checked={free}
+            onChange={() => update("kind", "free")}
+          />
+          Gratuito
+        </label>
+      </fieldset>
       <label>
         Nombre
         <input
@@ -77,19 +107,36 @@ export function RaffleConfigForm({
         />
       </label>
       <div className="form-grid cols-3">
-        <label>
-          Precio del boleto
-          <input
-            name={locked ? undefined : "price"}
-            type="number"
-            min="0.01"
-            step="0.01"
-            value={form.price}
-            onChange={(event) => update("price", event.target.value)}
-            required
-            disabled={locked}
-          />
-        </label>
+        {free ? (
+          <label>
+            Boletos por participante
+            <input
+              name={locked ? undefined : "ticketsPerParticipant"}
+              type="number"
+              min="1"
+              value={form.ticketsPerParticipant}
+              onChange={(event) => update("ticketsPerParticipant", event.target.value)}
+              required
+              disabled={locked}
+            />
+          </label>
+        ) : (
+          <label>
+            Precio del boleto
+            <input
+              name={locked ? undefined : "price"}
+              type="number"
+              min="0.01"
+              step="0.01"
+              value={form.price}
+              onChange={(event) => update("price", event.target.value)}
+              required
+              disabled={locked}
+            />
+          </label>
+        )}
+        {free && !locked ? <input type="hidden" name="price" value="0" /> : null}
+        {!free && !locked ? <input type="hidden" name="ticketsPerParticipant" value="1" /> : null}
         <label>
           Total de boletos
           <input
@@ -117,7 +164,7 @@ export function RaffleConfigForm({
       </div>
       <div className="form-grid cols-3">
         <label>
-          Inicio de venta
+          {free ? "Inicio de registro" : "Inicio de venta"}
           <input
             name="salesStartAt"
             type="datetime-local"
@@ -127,7 +174,7 @@ export function RaffleConfigForm({
           />
         </label>
         <label>
-          Fin de venta
+          {free ? "Fin de registro" : "Fin de venta"}
           <input
             name="salesEndAt"
             type="datetime-local"
@@ -148,7 +195,11 @@ export function RaffleConfigForm({
         </label>
       </div>
       <p className="muted">Las fechas usan la hora de Ecuador. Puedes adelantar el día del sorteo.</p>
-      {locked ? <p className="muted">Hay boletos vendidos: precio, total y ganadores quedan fijos.</p> : null}
+      {locked ? (
+        <p className="muted">
+          Hay boletos emitidos: tipo, precio, total, ganadores y boletos por participante quedan fijos.
+        </p>
+      ) : null}
       {state?.error ? (
         <p className="form-error" role="alert">
           {state.error}

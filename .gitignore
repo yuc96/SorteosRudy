@@ -33,6 +33,7 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 !.env.example
+!.env.evolution.example
 
 # cloned programming guides (fetched locally)
 docs/references/**
@@ -47,3 +48,6 @@ next-env.d.ts
 
 # receipts
 /storage
+
+# server credentials
+/SERVER.md

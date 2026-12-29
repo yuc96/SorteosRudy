@@ -37,6 +37,9 @@ class MemoryOrders implements OrderRepository {
   async findOpenByPhone() {
     return null;
   }
+  async findApprovedForRaffle() {
+    return null;
+  }
   async list() {
     return this.items;
   }
@@ -87,7 +90,9 @@ function raffle(overrides: Partial<Raffle> = {}): Raffle {
   return {
     id: "raffle-1",
     name: "Sorteo",
+    kind: "paid",
     ticketPriceCents: 100,
+    ticketsPerParticipant: 1,
     totalTickets: 10,
     winnerCount: 1,
     nextTicketNumber: 1,
@@ -124,6 +129,17 @@ describe("CreateOrder", () => {
             salesEndAt: new Date("2026-12-23T12:00:00.000Z"),
           }),
         ),
+        new MemoryOrders(),
+        clock,
+      ).execute({ phone: customer.phone, quantity: 1 }),
+    ).rejects.toBeInstanceOf(DomainError);
+  });
+
+  test("rejects a paid order on a free raffle", async () => {
+    await expect(
+      new CreateOrder(
+        new MemoryCustomers(customer),
+        new MemoryRaffles(raffle({ kind: "free", ticketPriceCents: 0 })),
         new MemoryOrders(),
         clock,
       ).execute({ phone: customer.phone, quantity: 1 }),

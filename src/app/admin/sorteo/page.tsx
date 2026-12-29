@@ -63,11 +63,11 @@ async function RaffleBody({ saved }: { saved: boolean }) {
       {raffle ? (
         <div className="kpi-row">
           <article className="panel kpi">
-            <p>Precio del boleto</p>
-            <strong>{formatMoney(raffle.ticketPriceCents)}</strong>
+            <p>{raffle.kind === "free" ? "Tipo" : "Precio del boleto"}</p>
+            <strong>{raffle.kind === "free" ? "Gratis" : formatMoney(raffle.ticketPriceCents)}</strong>
           </article>
           <article className="panel kpi">
-            <p>Vendidos</p>
+            <p>{raffle.kind === "free" ? "Emitidos" : "Vendidos"}</p>
             <strong>
               {sold} / {total}
             </strong>
@@ -87,7 +87,9 @@ async function RaffleBody({ saved }: { saved: boolean }) {
         <RaffleConfigForm
           csrf={csrf}
           name={raffle?.name ?? "Sorteo Rudy"}
+          kind={raffle?.kind === "free" ? "free" : "paid"}
           price={raffle ? raffle.ticketPriceCents / 100 : 1}
+          ticketsPerParticipant={raffle?.ticketsPerParticipant ?? 1}
           totalTickets={raffle?.totalTickets ?? 100}
           winnerCount={raffle?.winnerCount ?? 1}
           salesStartAt={formatEcuadorDateTimeLocal(schedule.salesStartAt)}
@@ -102,7 +104,9 @@ async function RaffleBody({ saved }: { saved: boolean }) {
       {raffle && !draw ? (
         <form action={commitDrawAction}>
           <input type="hidden" name="csrf" value={csrf} />
-          <button type="submit">Cerrar ventas y publicar hash</button>
+          <button type="submit">
+            {raffle.kind === "free" ? "Cerrar registro y publicar hash" : "Cerrar ventas y publicar hash"}
+          </button>
         </form>
       ) : null}
 
@@ -121,7 +125,11 @@ async function RaffleBody({ saved }: { saved: boolean }) {
           <h2>Boletos para el vivo</h2>
           <div className="panel-body">
             {entries.length === 0 ? (
-              <p className="muted">Cuando se aprueben transferencias, aquí aparecen los boletos que entran al sorteo.</p>
+              <p className="muted">
+                {raffle.kind === "free"
+                  ? "Cuando alguien se registre, aquí aparecen los boletos que entran al sorteo."
+                  : "Cuando se aprueben transferencias, aquí aparecen los boletos que entran al sorteo."}
+              </p>
             ) : (
               <ul className="draw-entries">
                 {entries.map((number) => {
@@ -161,7 +169,11 @@ async function RaffleBody({ saved }: { saved: boolean }) {
               </ol>
             ) : null}
             {!draw ? (
-              <p className="muted">Cierra las ventas y publica el hash para poder sortear.</p>
+              <p className="muted">
+                {raffle.kind === "free"
+                  ? "Cierra el registro y publica el hash para poder sortear."
+                  : "Cierra las ventas y publica el hash para poder sortear."}
+              </p>
             ) : null}
             {drawComplete ? <p className="muted">Ya se sortearon todos los ganadores.</p> : null}
             <div className="live-admin-actions">
@@ -185,7 +197,8 @@ async function RaffleBody({ saved }: { saved: boolean }) {
                 <li key={item.raffle.id}>
                   <h3>{item.raffle.name}</h3>
                   <p>
-                    Venta {formatEcuadorDateTime(item.raffle.salesStartAt)} — {formatEcuadorDateTime(item.raffle.salesEndAt)}
+                    {item.raffle.kind === "free" ? "Registro" : "Venta"}{" "}
+                    {formatEcuadorDateTime(item.raffle.salesStartAt)} — {formatEcuadorDateTime(item.raffle.salesEndAt)}
                   </p>
                   <p>Sorteo {formatEcuadorDateTime(item.raffle.drawAt)}</p>
                   {item.winners.length === 0 ? (

@@ -1,0 +1,12 @@
+.git
+.next
+node_modules
+storage
+docs/references
+.env
+.env.*
+!.env.example
+!.env.evolution.example
+SERVER.md
+*.md
+coverage

@@ -7,6 +7,7 @@ import { MongoDrawRepository } from "@/modules/draws/infrastructure/mongo-draw-r
 import { CryptoSeedGenerator } from "@/modules/draws/infrastructure/crypto-seed-generator";
 import { MongoJobRepository } from "@/modules/jobs/infrastructure/mongo-job-repository";
 import { ConsoleMessagingAdapter } from "@/modules/messaging/infrastructure/console-messaging-adapter";
+import { EvolutionMessagingAdapter } from "@/modules/messaging/infrastructure/evolution-messaging-adapter";
 import { MongoInboundMessageRepository } from "@/modules/messaging/infrastructure/mongo-inbound-message-repository";
 import { WhapiMessagingAdapter } from "@/modules/messaging/infrastructure/whapi-messaging-adapter";
 import { MongoOrderRepository } from "@/modules/orders/infrastructure/mongo-order-repository";
@@ -45,7 +46,11 @@ export async function createStore() {
     jobs: new MongoJobRepository(db),
     inbound: new MongoInboundMessageRepository(db),
     messaging:
-      provider === "whapi" ? new WhapiMessagingAdapter() : new ConsoleMessagingAdapter(),
+      provider === "evolution"
+        ? new EvolutionMessagingAdapter()
+        : provider === "whapi"
+          ? new WhapiMessagingAdapter()
+          : new ConsoleMessagingAdapter(),
   };
 }
 

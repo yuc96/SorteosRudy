@@ -1,0 +1,118 @@
+services:
+  mongo:
+    image: mongo:4.4
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongo", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  web:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    environment:
+      MONGODB_URI: mongodb://mongo:27017
+      NODE_ENV: production
+      EVOLUTION_BASE_URL: http://evolution-api:8080
+    volumes:
+      - receipts:/app/storage
+    depends_on:
+      mongo:
+        condition: service_healthy
+    expose:
+      - "3000"
+
+  worker:
+    build: .
+    restart: unless-stopped
+    command: ["bun", "scripts/worker.ts"]
+    env_file:
+      - .env.production
+    environment:
+      MONGODB_URI: mongodb://mongo:27017
+      NODE_ENV: production
+      EVOLUTION_BASE_URL: http://evolution-api:8080
+    volumes:
+      - receipts:/app/storage
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  evolution-postgres:
+    image: postgres:15
+    restart: unless-stopped
+    env_file:
+      - .env.evolution
+    volumes:
+      - evolution_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  evolution-redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - evolution_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  evolution-api:
+    image: evoapicloud/evolution-api:v2.3.8
+    restart: unless-stopped
+    env_file:
+      - .env.evolution
+    volumes:
+      - evolution_instances:/evolution/instances
+    depends_on:
+      evolution-postgres:
+        condition: service_healthy
+      evolution-redis:
+        condition: service_healthy
+    expose:
+      - "8080"
+
+  evolution-manager:
+    image: evoapicloud/evolution-manager:latest
+    restart: unless-stopped
+    volumes:
+      - ./evolution/manager-nginx.conf:/etc/nginx/conf.d/nginx.conf:ro
+    expose:
+      - "80"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    env_file:
+      - .env.evolution
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+      - evolution-api
+      - evolution-manager
+
+volumes:
+  mongo_data:
+  receipts:
+  caddy_data:
+  caddy_config:
+  evolution_postgres:
+  evolution_redis:
+  evolution_instances:

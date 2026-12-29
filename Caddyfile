@@ -1,0 +1,20 @@
+eventos.sierranet.ec {
+	encode gzip
+	reverse_proxy web:3000
+}
+
+whatsapp.eventos.sierranet.ec {
+	encode gzip
+	basic_auth {
+		{env.EVOLUTION_PANEL_USER} {env.EVOLUTION_PANEL_HASH}
+	}
+
+	@api path /instance* /message* /chat* /webhook* /settings* /group* /label* /proxy* /call* /template* /business* /metrics* /websocket* /rabbitmq* /sqs* /nats* /pusher* /chatwoot* /typebot* /evolutionBot* /openai* /dify* /flowise* /n8n* /evoai* /s3* /manager* /license*
+	handle @api {
+		reverse_proxy evolution-api:8080
+	}
+
+	handle {
+		reverse_proxy evolution-manager:80
+	}
+}

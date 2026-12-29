@@ -21,6 +21,9 @@ class MemoryOrders implements OrderRepository {
   async findOpenByPhone() {
     return null;
   }
+  async findApprovedForRaffle() {
+    return null;
+  }
   async list() {
     return this.items;
   }
@@ -140,7 +143,9 @@ describe("ApproveOrder", () => {
     const raffles = new MemoryRaffles({
       id: "raffle-1",
       name: "Sorteo",
+      kind: "paid",
       ticketPriceCents: 100,
+      ticketsPerParticipant: 1,
       totalTickets: 10,
       winnerCount: 1,
       nextTicketNumber: 1,

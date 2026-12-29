@@ -5,6 +5,9 @@ import type { RaffleRepository } from "@/modules/raffles/domain/ports/raffle-rep
 function mapRaffle(doc: Raffle): Raffle {
   return {
     ...doc,
+    kind: doc.kind === "free" ? "free" : "paid",
+    ticketsPerParticipant:
+      doc.ticketsPerParticipant && doc.ticketsPerParticipant >= 1 ? doc.ticketsPerParticipant : 1,
     salesStartAt: doc.salesStartAt ? new Date(doc.salesStartAt) : new Date(doc.createdAt),
     salesEndAt: doc.salesEndAt ? new Date(doc.salesEndAt) : new Date("2099-12-31T23:59:00.000Z"),
     drawAt: doc.drawAt ? new Date(doc.drawAt) : new Date(doc.updatedAt),

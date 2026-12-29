@@ -111,7 +111,9 @@ describe("RedrawWinner", () => {
     const raffles = new MemoryRaffles({
       id: "raffle-1",
       name: "Sorteo",
+      kind: "paid",
       ticketPriceCents: 100,
+      ticketsPerParticipant: 1,
       totalTickets: 3,
       winnerCount: 2,
       nextTicketNumber: 4,

@@ -1,11 +1,12 @@
 "use server";
 
-import { registerAndOrder } from "@/composition/commerce";
+import { registerAndOrder, registerFree } from "@/composition/commerce";
 import { DomainError } from "@/shared/domain/errors";
 import { redirect } from "next/navigation";
 
 export type CheckoutState = {
   error?: string;
+  code?: string;
   firstName: string;
   lastName: string;
   cedula: string;
@@ -17,6 +18,7 @@ export async function registerCheckout(
   formData: FormData,
 ): Promise<CheckoutState> {
   const token = String(formData.get("token") ?? "");
+  const free = formData.get("kind") === "free";
   const values = {
     firstName: String(formData.get("firstName") ?? ""),
     lastName: String(formData.get("lastName") ?? ""),
@@ -25,16 +27,31 @@ export async function registerCheckout(
   };
 
   try {
-    await registerAndOrder({
-      token,
-      cedula: values.cedula,
-      firstName: values.firstName,
-      lastName: values.lastName,
-      quantity: values.quantity,
-    });
+    if (free) {
+      await registerFree({
+        token,
+        cedula: values.cedula,
+        firstName: values.firstName,
+        lastName: values.lastName,
+      });
+    } else {
+      await registerAndOrder({
+        token,
+        cedula: values.cedula,
+        firstName: values.firstName,
+        lastName: values.lastName,
+        quantity: values.quantity,
+      });
+    }
   } catch (error) {
-    const message = error instanceof DomainError ? error.message : "No se pudo registrar la compra.";
-    return { ...values, error: message };
+    if (error instanceof DomainError) {
+      return { ...values, error: error.message, code: error.code };
+    }
+    return {
+      ...values,
+      error: free ? "No pudimos completar el registro." : "No pudimos completar la compra.",
+      code: "UNKNOWN",
+    };
   }
 
   redirect(`/r/${token}?ok=1`);
